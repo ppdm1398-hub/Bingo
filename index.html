@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>賓果抽號機</title>
+  <style>
+    :root {
+      --bg1: #0f172a;
+      --bg2: #1e293b;
+      --panel: rgba(255,255,255,0.08);
+      --panel-strong: rgba(255,255,255,0.14);
+      --border: rgba(255,255,255,0.16);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --gold1: #fbbf24;
+      --gold2: #f59e0b;
+      --gold3: #92400e;
+      --red1: #ef4444;
+      --red2: #991b1b;
+      --green1: #22c55e;
+      --blue1: #38bdf8;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, rgba(251,191,36,0.20), transparent 24%),
+        radial-gradient(circle at bottom right, rgba(56,189,248,0.16), transparent 22%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+    }
+
+    .wrap {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .title-box h1 {
+      margin: 0;
+      font-size: 34px;
+      letter-spacing: 1px;
+    }
+
+    .title-box .sub {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .mode-badge {
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(34,197,94,0.18);
+      border: 1px solid rgba(34,197,94,0.35);
+      color: #dcfce7;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .machine {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .machine::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top, rgba(255,255,255,0.08), transparent 35%);
+      pointer-events: none;
+    }
+
+    .machine-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+
+    .machine-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fde68a;
+    }
+
+    .auto-status {
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--border);
+    }
+
+    .auto-status.running {
+      background: rgba(34,197,94,0.18);
+      border-color: rgba(34,197,94,0.4);
+      color: #dcfce7;
+    }
+
+    .bingo-shell {
+      position: relative;
+      margin-bottom: 18px;
+      padding: 22px;
+      border-radius: 30px;
+      background: linear-gradient(145deg, #7c2d12, #b45309 40%, #92400e 100%);
+      box-shadow: inset 0 2px 10px rgba(255,255,255,0.12), inset 0 -10px 22px rgba(0,0,0,0.18), 0 16px 26px rgba(0,0,0,0.22);
+    }
+
+    .bingo-rim {
+      border-radius: 26px;
+      padding: 18px;
+      background: linear-gradient(145deg, #fcd34d, #f59e0b 60%, #b45309);
+      box-shadow: inset 0 2px 10px rgba(255,255,255,0.4), inset 0 -6px 10px rgba(146,64,14,0.4);
+    }
+
+    .bingo-window {
+      height: 280px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 35% 30%, rgba(255,255,255,0.35), transparent 18%),
+        radial-gradient(circle at 50% 50%, #fff7ed, #fde68a 62%, #f59e0b 100%);
+      color: var(--gold3);
+      font-size: 110px;
+      font-weight: 900;
+      border: 5px solid rgba(255,255,255,0.58);
+      text-shadow: 0 2px 0 rgba(255,255,255,0.75);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bingo-window.spinning {
+      animation: pulseGlow 0.8s infinite alternate;
+    }
+
+    .bingo-window::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 20%, rgba(255,255,255,0.28) 40%, transparent 60%);
+      transform: translateX(-100%);
+      animation: shine 4s linear infinite;
+    }
+
+    @keyframes shine {
+      to { transform: translateX(100%); }
+    }
+
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 0 rgba(251,191,36,0.2); transform: scale(1); }
+      to { box-shadow: 0 0 28px rgba(251,191,36,0.45); transform: scale(1.01); }
+    }
+
+    .machine-base {
+      margin: 0 auto;
+      width: 72%;
+      height: 18px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fcd34d, #92400e);
+      box-shadow: 0 12px 20px rgba(0,0,0,0.28);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .stat {
+      border-radius: 18px;
+      background: rgba(255,255,255,0.09);
+      border: 1px solid var(--border);
+      padding: 14px 10px;
+      text-align: center;
+    }
+
+    .stat .label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat .value {
+      font-size: 32px;
+      font-weight: 800;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 18px;
+      padding: 15px 16px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.12s ease, filter 0.12s ease;
+    }
+
+    button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-gold {
+      background: linear-gradient(180deg, var(--gold1), var(--gold2));
+      color: #451a03;
+    }
+
+    .btn-blue {
+      background: linear-gradient(180deg, #67e8f9, #0ea5e9);
+      color: #082f49;
+    }
+
+    .btn-red {
+      background: linear-gradient(180deg, #fca5a5, #ef4444);
+      color: #450a0a;
+    }
+
+    .secondary-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    
+    .history {
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      padding: 16px;
+      min-height: 140px;
+      max-height: 280px;
+      overflow: auto;
+    }
+
+    .history-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: #fde68a;
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      min-width: 52px;
+      text-align: center;
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fef3c7, #fbbf24);
+      color: #78350f;
+      font-weight: 800;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.6);
+    }
+
+    .grid-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .grid-title h2 {
+      margin: 0;
+      font-size: 22px;
+      color: #fde68a;
+    }
+
+    .grid-note {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .number-grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .ball {
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      color: #e2e8f0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+      user-select: none;
+    }
+
+    .ball.drawn {
+      background: linear-gradient(180deg, #fef3c7, #f59e0b);
+      color: #78350f;
+      border-color: rgba(251,191,36,0.5);
+    }
+
+    .ball.active {
+      background: linear-gradient(180deg, #dcfce7, #22c55e);
+      color: #14532d;
+      border-color: rgba(34,197,94,0.6);
+      transform: scale(1.04);
+      box-shadow: 0 0 0 4px rgba(34,197,94,0.2);
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 1080px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .number-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      .controls,
+      .secondary-controls {
+        grid-template-columns: 1fr;
+      }
+
+      .bingo-window {
+        height: 220px;
+        font-size: 82px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title-box">
+        <h1>賓果抽號機</h1>
+        <div class="sub">加入賓果歡樂場，挑戰自己，收穫大驚喜！。</div>
+      </div>
+      <div class="mode-badge">離線模式 / 本機儲存</div>
+    </div>
+
+    <div class="layout">
+      <section class="card machine">
+        <div class="machine-head">
+          <div class="machine-title">賓果抽號主機</div>
+          <div id="autoStatus" class="auto-status">自動抽號：未啟動</div>
+        </div>
+
+        <div class="bingo-shell">
+          <div class="bingo-rim">
+            <div id="currentNumber" class="bingo-window">--</div>
+          </div>
+        </div>
+        <div class="machine-base"></div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="label">已抽出</div>
+            <div id="drawnCount" class="value">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">剩餘</div>
+            <div id="remainingCount" class="value">75</div>
+          </div>
+          <div class="stat">
+            <div class="label">總數</div>
+            <div class="value">75</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="drawBtn" class="btn-gold">手動抽 1 個</button>
+          <button id="autoBtn" class="btn-blue">開始自動抽號</button>
+        </div>
+
+        <div class="secondary-controls">
+          <button id="soundBtn" class="btn-blue">音效：開啟</button>
+          <button id="resetBtn" class="btn-red">重置全部紀錄</button>
+        </div>
+
+        <div class="history">
+          <div class="history-title">抽出紀錄</div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+
+        <div class="footer-note">
+          重新整理網頁後，會保留目前抽號進度、抽出紀錄、最新號碼、音效開關、自動抽號狀態。<br>
+          只有按下「重置全部紀錄」才會清除資料。
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="grid-title">
+          <h2>1~75 數字總覽</h2>
+          <div class="grid-note">綠色：本次最新號碼 / 金色：已抽過</div>
+        </div>
+        <div id="numberGrid" class="number-grid"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const TOTAL = 75;
+    const STORAGE_KEY = 'offline_bingo_1_75_state_v2';
+    const AUTO_INTERVAL_MS = 2000;
+
+    const currentNumberEl = document.getElementById('currentNumber');
+    const drawnCountEl = document.getElementById('drawnCount');
+    const remainingCountEl = document.getElementById('remainingCount');
+    const historyListEl = document.getElementById('historyList');
+    const numberGridEl = document.getElementById('numberGrid');
+    const drawBtn = document.getElementById('drawBtn');
+    const autoBtn = document.getElementById('autoBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const autoStatusEl = document.getElementById('autoStatus');
+
+    let state = {
+      remainingNumbers: [],
+      drawnNumbers: [],
+      currentNumber: null,
+      autoRunning: false,
+      soundEnabled: true,
+      autoResumeOnReload: true,
+      lastDrawAt: null
+    };
+
+    let autoTimer = null;
+    let audioCtx = null;
+
+    function initGrid() {
+      numberGridEl.innerHTML = '';
+      for (let i = 1; i <= TOTAL; i++) {
+        const div = document.createElement('div');
+        div.className = 'ball';
+        div.id = `ball-${i}`;
+        div.textContent = i;
+        numberGridEl.appendChild(div);
+      }
+    }
+
+    function getDefaultState() {
+      return {
+        remainingNumbers: Array.from({ length: TOTAL }, (_, i) => i + 1),
+        drawnNumbers: [],
+        currentNumber: null,
+        autoRunning: false,
+        soundEnabled: true,
+        autoResumeOnReload: true,
+        lastDrawAt: null
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        state = getDefaultState();
+        saveState();
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(raw);
+        const defaults = getDefaultState();
+        state = {
+          ...defaults,
+          ...parsed,
+          remainingNumbers: Array.isArray(parsed.remainingNumbers) ? parsed.remainingNumbers : defaults.remainingNumbers,
+          drawnNumbers: Array.isArray(parsed.drawnNumbers) ? parsed.drawnNumbers : defaults.drawnNumbers
+        };
+      } catch (e) {
+        state = getDefaultState();
+      }
+    }
+
+    function updateStats() {
+      drawnCountEl.textContent = state.drawnNumbers.length;
+      remainingCountEl.textContent = state.remainingNumbers.length;
+    }
+
+    function renderHistory() {
+      historyListEl.innerHTML = '';
+      state.drawnNumbers.forEach(num => {
+        const chip = document.createElement('div');
+        chip.className = 'chip';
+        chip.textContent = num;
+        historyListEl.appendChild(chip);
+      });
+    }
+
+    function renderGrid() {
+      document.querySelectorAll('.ball').forEach(ball => {
+        ball.classList.remove('drawn', 'active');
+      });
+
+      state.drawnNumbers.forEach(num => {
+        const el = document.getElementById(`ball-${num}`);
+        if (el) el.classList.add('drawn');
+      });
+
+      if (state.currentNumber !== null) {
+        const active = document.getElementById(`ball-${state.currentNumber}`);
+        if (active) active.classList.add('active');
+      }
+    }
+
+    function renderCurrentNumber() {
+      currentNumberEl.textContent = state.currentNumber ?? '--';
+    }
+
+    function updateButtons() {
+      drawBtn.disabled = state.remainingNumbers.length === 0;
+      autoBtn.disabled = state.remainingNumbers.length === 0;
+      autoBtn.textContent = state.autoRunning ? '停止自動抽號' : '開始自動抽號';
+      soundBtn.textContent = `音效：${state.soundEnabled ? '開啟' : '關閉'}`;
+      autoStatusEl.textContent = `自動抽號：${state.autoRunning ? '執行中' : '未啟動'}`;
+      autoStatusEl.classList.toggle('running', state.autoRunning);
+    }
+
+    function renderAll() {
+      renderCurrentNumber();
+      updateStats();
+      renderHistory();
+      renderGrid();
+      updateButtons();
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playDrawSound() {
+      if (!state.soundEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc1.type = 'triangle';
+      osc2.type = 'sine';
+      osc1.frequency.setValueAtTime(740, now);
+      osc1.frequency.exponentialRampToValueAtTime(1040, now + 0.12);
+      osc2.frequency.setValueAtTime(880, now);
+      osc2.frequency.exponentialRampToValueAtTime(1320, now + 0.12);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.3);
+      osc2.stop(now + 0.3);
+    }
+
+    function animateDraw() {
+      currentNumberEl.classList.add('spinning');
+      setTimeout(() => currentNumberEl.classList.remove('spinning'), 700);
+    }
+
+    function drawNext() {
+      if (state.remainingNumbers.length === 0) {
+        stopAutoDraw();
+        currentNumberEl.textContent = '完成';
+        return;
+      }
+
+      animateDraw();
+
+      const randomIndex = Math.floor(Math.random() * state.remainingNumbers.length);
+      state.currentNumber = state.remainingNumbers.splice(randomIndex, 1)[0];
+      state.drawnNumbers.push(state.currentNumber);
+      state.lastDrawAt = Date.now();
+
+      playDrawSound();
+      saveState();
+      renderAll();
+
+      if (state.remainingNumbers.length === 0) {
+        stopAutoDraw();
+      }
+    }
+
+    function scheduleNextAuto(delay = AUTO_INTERVAL_MS) {
+      clearTimeout(autoTimer);
+      autoTimer = setTimeout(() => {
+        if (!state.autoRunning) return;
+        drawNext();
+        if (state.autoRunning && state.remainingNumbers.length > 0) {
+          scheduleNextAuto(AUTO_INTERVAL_MS);
+        }
+      }, delay);
+    }
+
+    function startAutoDraw() {
+      if (state.remainingNumbers.length === 0) return;
+      state.autoRunning = true;
+      saveState();
+      renderAll();
+      scheduleNextAuto(AUTO_INTERVAL_MS);
+    }
+
+    function stopAutoDraw() {
+      state.autoRunning = false;
+      clearTimeout(autoTimer);
+      saveState();
+      renderAll();
+    }
+
+    function toggleAutoDraw() {
+      ensureAudio();
+      if (state.autoRunning) {
+        stopAutoDraw();
+      } else {
+        startAutoDraw();
+      }
+    }
+
+    function toggleSound() {
+      ensureAudio();
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      renderAll();
+      if (state.soundEnabled) playDrawSound();
+    }
+
+    function resetAll() {
+      clearTimeout(autoTimer);
+      state = getDefaultState();
+      saveState();
+      renderAll();
+    }
+
+    function recoverAutoDraw() {
+      if (!state.autoRunning || !state.autoResumeOnReload || state.remainingNumbers.length === 0) return;
+
+      const elapsed = state.lastDrawAt ? (Date.now() - state.lastDrawAt) : 0;
+      const delay = Math.max(300, AUTO_INTERVAL_MS - elapsed);
+      scheduleNextAuto(delay);
+    }
+
+    drawBtn.addEventListener('click', () => {
+      ensureAudio();
+      drawNext();
+    });
+
+    autoBtn.addEventListener('click', toggleAutoDraw);
+    soundBtn.addEventListener('click', toggleSound);
+    resetBtn.addEventListener('click', resetAll);
+
+    window.addEventListener('beforeunload', saveState);
+
+    initGrid();
+    loadState();
+    renderAll();
+    recoverAutoDraw();
+  </script>
+</body>
+</html>
